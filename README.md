@@ -28,6 +28,10 @@ flowchart LR
 - React demo UI for goal, plan, rule verdicts, quote, execution, and receipt.
 - A working example agent that consumes the framework as a package.
 
+## Integrations
+
+See [INTEGRATIONS.md](./INTEGRATIONS.md) for the adapter-level approach for Uniswap, KeeperHub, and 0G.
+
 ## Quick Start
 
 ```bash
