@@ -7,7 +7,8 @@ const policy: Policy = {
   version: "0.1.0",
   allowedChainIds: [1],
   allowedProtocols: ["uniswap"],
-  allowedActions: ["swap", "quote"],
+  allowedActions: ["swap", "quote", "approve"],
+  allowedTokens: ["ETH", "USDC", "UNI"],
   blockedTokens: [],
   maxSlippageBps: 50,
   maxTradeUsd: 100,
@@ -127,9 +128,60 @@ describe("rule engine", () => {
     expect(report.status).toBe("blocked");
     expect(report.ruleResults.find((rule) => rule.ruleId === "R010")?.status).toBe("fail");
   });
+
+  it("blocks unsupported tokens", () => {
+    const unsupportedPlan: AgentPlan = {
+      ...plan,
+      actions: plan.actions.map((action) => action.type === "swap" ? {
+        ...action,
+        tokenOut: {
+          symbol: "DOGE",
+          address: "0x000000000000000000000000000000000000dEaD",
+          decimals: 8
+        }
+      } : action)
+    };
+    const report = validatePreQuote({
+      plan: unsupportedPlan,
+      policy,
+      executionMode: "simulate"
+    });
+    expect(report.status).toBe("blocked");
+    expect(report.ruleResults.find((rule) => rule.ruleId === "R020")?.status).toBe("fail");
+  });
+
+  it("blocks unlimited approvals", () => {
+    const approvalPlan: AgentPlan = {
+      intent: "approve",
+      chainId: 1,
+      actions: [
+        {
+          type: "approve",
+          token: plan.actions[0].type === "swap" ? plan.actions[0].tokenOut : never(),
+          spender: "0x000000000000000000000000000000000000bEEF",
+          amount: {
+            human: "unlimited",
+            raw: (2n ** 256n - 1n).toString(),
+            decimals: 6
+          },
+          approvalKind: "unlimited"
+        }
+      ],
+      constraints: {},
+      executionPreference: "simulate",
+      requiresHumanApproval: true
+    };
+    const report = validatePostQuote({
+      plan: approvalPlan,
+      policy,
+      executionMode: "simulate"
+    });
+    expect(report.status).toBe("blocked");
+    expect(report.ruleResults.find((rule) => rule.ruleId === "R011")?.status).toBe("fail");
+    expect(report.ruleResults.find((rule) => rule.ruleId === "R021")?.status).toBe("fail");
+  });
 });
 
 function never(): never {
   throw new Error("Unexpected non-swap action");
 }
-

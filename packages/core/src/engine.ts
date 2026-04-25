@@ -45,13 +45,14 @@ export function validatePostQuote(context: ValidationContext): ValidationReport 
     validateStructuredPlan(context.plan),
     ...validatePlanPolicy(context.plan, context.policy),
     validateExecutionMode(context.executionMode, context.policy),
-    validateQuoteExists(context.quote),
+    validateQuoteExists(context),
     ...(context.quote ? validateQuote(context) : []),
     ...(context.riskAssessment ? validateRisk(context.riskAssessment, context.policy) : []),
     validateHumanApproval(context),
     validateTransactionData(context),
     validateCriticalFunction(context),
-    validateUnlimitedApproval(context)
+    validateUnlimitedApproval(context),
+    ...validateApprovalActions(context.plan, context.policy)
   ]);
 }
 
@@ -103,15 +104,32 @@ function validatePlanPolicy(plan: AgentPlan, policy: Policy): RuleResult[] {
       const tokenBlocked = [action.tokenIn.symbol, action.tokenOut.symbol, action.tokenIn.address, action.tokenOut.address].some((token) =>
         policy.blockedTokens.map((item) => item.toLowerCase()).includes(token.toLowerCase())
       );
+      const tokensAllowed = [action.tokenIn.symbol, action.tokenOut.symbol].every((token) => isAllowedToken(token, policy));
 
       rules.push(result("R004", "Protocol must be allowed by policy", protocolAllowed ? "pass" : "fail", protocolAllowed ? "info" : "blocking", { protocol: action.protocolPreference }));
       rules.push(result("R005", "Slippage must be under policy and user maximum", slippageAllowed ? "pass" : "fail", slippageAllowed ? "info" : "blocking", { requestedBps: action.slippageToleranceBps, maxBps: Math.min(slippageMax, policy.maxSlippageBps) }));
       rules.push(result("R006", "Trade size must be under policy maximum", action.amountIn.usdEstimate === undefined ? "warn" : action.amountIn.usdEstimate <= policy.maxTradeUsd ? "pass" : "fail", action.amountIn.usdEstimate === undefined ? "warning" : action.amountIn.usdEstimate <= policy.maxTradeUsd ? "info" : "blocking", { usdEstimate: action.amountIn.usdEstimate ?? null, maxTradeUsd: policy.maxTradeUsd }));
       rules.push(result("R019", "Blocked tokens may not be used", tokenBlocked ? "fail" : "pass", tokenBlocked ? "blocking" : "info", { tokenIn: action.tokenIn.symbol, tokenOut: action.tokenOut.symbol }));
+      rules.push(result("R020", "Tokens must be supported by policy", tokensAllowed ? "pass" : "fail", tokensAllowed ? "info" : "blocking", { tokenIn: action.tokenIn.symbol, tokenOut: action.tokenOut.symbol, allowedTokens: policy.allowedTokens ?? [] }));
+    }
+
+    if (action.type === "approve") {
+      const tokenBlocked = policy.blockedTokens.map((item) => item.toLowerCase()).includes(action.token.symbol.toLowerCase())
+        || policy.blockedTokens.map((item) => item.toLowerCase()).includes(action.token.address.toLowerCase());
+      const tokenAllowed = isAllowedToken(action.token.symbol, policy);
+      rules.push(result("R019", "Blocked tokens may not be used", tokenBlocked ? "fail" : "pass", tokenBlocked ? "blocking" : "info", { token: action.token.symbol }));
+      rules.push(result("R020", "Tokens must be supported by policy", tokenAllowed ? "pass" : "fail", tokenAllowed ? "info" : "blocking", { token: action.token.symbol, allowedTokens: policy.allowedTokens ?? [] }));
     }
   }
 
   return rules;
+}
+
+function isAllowedToken(symbol: string, policy: Policy): boolean {
+  if (!policy.allowedTokens || policy.allowedTokens.length === 0) {
+    return true;
+  }
+  return policy.allowedTokens.map((item) => item.toLowerCase()).includes(symbol.toLowerCase());
 }
 
 function validateExecutionMode(mode: ValidationContext["executionMode"], policy: Policy): RuleResult {
@@ -119,8 +137,12 @@ function validateExecutionMode(mode: ValidationContext["executionMode"], policy:
   return result("R018", "Execution mode must be allowed", allowed ? "pass" : "fail", allowed ? "info" : "blocking", { mode, allowedModes: policy.executionModes });
 }
 
-function validateQuoteExists(quote: Quote | undefined): RuleResult {
-  return result("R007", "Quote must exist before execution", quote ? "pass" : "fail", quote ? "info" : "blocking", { quotePresent: Boolean(quote) });
+function validateQuoteExists(context: ValidationContext): RuleResult {
+  const requiresQuote = context.plan.actions.some((action) => action.type === "swap");
+  if (!requiresQuote) {
+    return result("R007", "Quote must exist before execution", "not_applicable", "info", { quoteRequired: false });
+  }
+  return result("R007", "Quote must exist before execution", context.quote ? "pass" : "fail", context.quote ? "info" : "blocking", { quotePresent: Boolean(context.quote), quoteRequired: true });
 }
 
 function validateQuote(context: ValidationContext): RuleResult[] {
@@ -186,7 +208,8 @@ function validateCriticalFunction(context: ValidationContext): RuleResult {
 }
 
 function validateUnlimitedApproval(context: ValidationContext): RuleResult {
-  const approvalAmount = context.transaction?.approvalAmount;
+  const approvalActionAmount = context.plan.actions.find((action) => action.type === "approve")?.amount.raw;
+  const approvalAmount = context.transaction?.approvalAmount ?? approvalActionAmount;
   if (!approvalAmount) {
     return result("R011", "Unlimited approvals are blocked unless explicitly allowed", "not_applicable", "info", { approvalAmount: null });
   }
@@ -195,3 +218,14 @@ function validateUnlimitedApproval(context: ValidationContext): RuleResult {
   return result("R011", "Unlimited approvals are blocked unless explicitly allowed", blocked ? "fail" : "pass", blocked ? "blocking" : "info", { approvalAmount, allowUnlimitedApprovals: context.policy.allowUnlimitedApprovals });
 }
 
+function validateApprovalActions(plan: AgentPlan, policy: Policy): RuleResult[] {
+  return plan.actions
+    .filter((action) => action.type === "approve")
+    .map((action) => result(
+      "R021",
+      "Approval actions require explicit bounded amounts",
+      action.approvalKind === "unlimited" && !policy.allowUnlimitedApprovals ? "fail" : "pass",
+      action.approvalKind === "unlimited" && !policy.allowUnlimitedApprovals ? "blocking" : "info",
+      { approvalKind: action.approvalKind, token: action.token.symbol, spender: action.spender }
+    ));
+}

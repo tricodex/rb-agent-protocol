@@ -25,6 +25,12 @@ export function compilePlanFacts(plan: AgentPlan, subject = plan.id ?? "plan"): 
       facts.push({ subject: actionSubject, predicate: "max_slippage_bps", object: action.slippageToleranceBps });
       facts.push({ subject: actionSubject, predicate: "protocol", object: action.protocolPreference });
     }
+    if (action.type === "approve") {
+      facts.push({ subject: actionSubject, predicate: "token", object: action.token.symbol });
+      facts.push({ subject: actionSubject, predicate: "spender", object: action.spender });
+      facts.push({ subject: actionSubject, predicate: "approval_amount_raw", object: action.amount.raw });
+      facts.push({ subject: actionSubject, predicate: "approval_kind", object: action.approvalKind });
+    }
   }
 
   for (const [key, value] of Object.entries(plan.constraints)) {
@@ -63,4 +69,3 @@ export function compileRiskFacts(risk: RiskAssessment, subject = "risk"): Fact[]
     { subject, predicate: "decoded_function", object: risk.decodedFunction ?? "unknown" }
   ];
 }
-

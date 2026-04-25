@@ -16,14 +16,14 @@ Rules:
 export const PLAN_SCHEMA_FOR_MODELS = {
   type: "object",
   properties: {
-    intent: { enum: ["quote", "swap", "rebalance", "read_balance"] },
+    intent: { enum: ["quote", "swap", "rebalance", "read_balance", "approve"] },
     chainId: { type: "integer" },
     actions: {
       type: "array",
       items: {
         type: "object",
         properties: {
-          type: { enum: ["swap"] },
+          type: { enum: ["swap", "approve"] },
           tokenIn: { type: "object" },
           tokenOut: { type: "object" },
           amountIn: { type: "object" },
@@ -39,4 +39,3 @@ export const PLAN_SCHEMA_FOR_MODELS = {
   },
   required: ["intent", "chainId", "actions", "constraints", "executionPreference", "requiresHumanApproval"]
 } as const;
-

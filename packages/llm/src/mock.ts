@@ -15,6 +15,15 @@ const USDC = {
   isNative: false
 };
 
+const DOGE = {
+  symbol: "DOGE",
+  address: "0x000000000000000000000000000000000000dEaD",
+  decimals: 8,
+  isNative: false
+};
+
+const MAX_UINT256 = (2n ** 256n - 1n).toString();
+
 export class MockProvider implements LLMProvider {
   name = "mock" as const;
   modelName = "deterministic-demo-planner";
@@ -22,6 +31,34 @@ export class MockProvider implements LLMProvider {
   async generatePlan(input: PlannerInput): Promise<AgentPlan> {
     const goal = input.goal.toLowerCase();
     const highSlippage = goal.includes("5%") || goal.includes("5 percent");
+    const unsupportedToken = goal.includes("doge");
+    const unlimitedApproval = goal.includes("approve") && goal.includes("unlimited");
+    if (unlimitedApproval) {
+      return AgentPlanSchema.parse({
+        intent: "approve",
+        chainId: input.chainId ?? 1,
+        actions: [
+          {
+            type: "approve",
+            token: USDC,
+            spender: "0x000000000000000000000000000000000000bEEF",
+            amount: {
+              human: "unlimited",
+              raw: MAX_UINT256,
+              decimals: 6
+            },
+            approvalKind: "unlimited"
+          }
+        ],
+        constraints: {
+          maxGasUsd: 8,
+          minNativeBalanceAfterWei: "20000000000000000"
+        },
+        executionPreference: input.executionMode,
+        requiresHumanApproval: true
+      });
+    }
+
     const intent = goal.includes("do not execute") || goal.includes("quote") ? "quote" : "swap";
     const plan = {
       intent,
@@ -30,7 +67,7 @@ export class MockProvider implements LLMProvider {
         {
           type: "swap",
           tokenIn: ETH,
-          tokenOut: USDC,
+          tokenOut: unsupportedToken ? DOGE : USDC,
           amountIn: {
             human: "0.01",
             raw: "10000000000000000",
@@ -59,4 +96,3 @@ export class MockProvider implements LLMProvider {
     return "The plan satisfies the active policy checks for the selected mode.";
   }
 }
-

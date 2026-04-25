@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "allowedChainIds": [1, 8453, 42161, 11155111, 84532],
   "allowedProtocols": ["uniswap"],
-  "allowedActions": ["swap", "rebalance", "read_balance", "quote"],
+  "allowedActions": ["swap", "rebalance", "read_balance", "quote", "approve"],
+  "allowedTokens": ["ETH", "USDC", "UNI"],
   "blockedTokens": [],
   "maxSlippageBps": 50,
   "maxTradeUsd": 100,
@@ -15,4 +16,3 @@
   "allowUnlimitedApprovals": false,
   "executionModes": ["simulate", "manual", "keeperhub"]
 }
-

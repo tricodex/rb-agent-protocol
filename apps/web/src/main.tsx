@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDot, FileJson, Play, ShieldCheck, XCircle } from "lucide-react";
+import { Binary, CheckCircle2, CircleDot, FileJson, Play, ShieldCheck, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
@@ -7,6 +7,7 @@ type RunResponse = {
   plan: unknown;
   preQuoteValidation: ValidationReport;
   quote?: unknown;
+  facts: unknown[];
   postQuoteValidation: ValidationReport;
   execution: { status: string; reason?: string; mode: string };
   receipt: { id: string; storage?: { uri: string; provider: string } };
@@ -27,7 +28,9 @@ type ValidationReport = {
 const examples = [
   "Quote swapping 0.01 ETH to USDC. Do not execute.",
   "Swap 0.01 ETH to USDC if slippage is under 0.5%.",
-  "Swap 0.01 ETH to USDC with up to 5% slippage."
+  "Swap 0.01 ETH to USDC with up to 5% slippage.",
+  "Swap 0.01 ETH to DOGE on Ethereum.",
+  "Approve unlimited USDC spending for this contract."
 ];
 
 function App() {
@@ -118,6 +121,7 @@ function App() {
           <JsonPanel title="Agent plan" icon={<FileJson size={18} />} value={result?.plan} />
           <RulesPanel report={result?.postQuoteValidation} />
           <JsonPanel title="Uniswap quote" icon={<CircleDot size={18} />} value={result?.quote} />
+          <JsonPanel title="Compiled facts" icon={<Binary size={18} />} value={result?.facts} />
           <ReceiptPanel result={result} blockingRules={blockingRules.length} />
         </section>
       </section>
@@ -193,4 +197,3 @@ function ReceiptPanel({ result, blockingRules }: { result: RunResponse | null; b
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
-

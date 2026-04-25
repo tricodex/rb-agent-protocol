@@ -25,6 +25,14 @@ export const SwapActionSchema = z.object({
   protocolPreference: z.literal("uniswap")
 });
 
+export const ApprovalActionSchema = z.object({
+  type: z.literal("approve"),
+  token: TokenRefSchema,
+  spender: AddressSchema,
+  amount: AmountSchema,
+  approvalKind: z.enum(["exact", "unlimited"])
+});
+
 export const ReadBalanceActionSchema = z.object({
   type: z.literal("read_balance"),
   token: TokenRefSchema.optional()
@@ -32,13 +40,14 @@ export const ReadBalanceActionSchema = z.object({
 
 export const ActionSchema = z.discriminatedUnion("type", [
   SwapActionSchema,
+  ApprovalActionSchema,
   ReadBalanceActionSchema
 ]);
 
 export const AgentPlanSchema = z.object({
   id: z.string().optional(),
   goalId: z.string().optional(),
-  intent: z.enum(["quote", "swap", "rebalance", "read_balance"]),
+  intent: z.enum(["quote", "swap", "rebalance", "read_balance", "approve"]),
   chainId: z.number().int(),
   actions: z.array(ActionSchema).min(1),
   constraints: z.object({
@@ -57,6 +66,7 @@ export const PolicySchema = z.object({
   allowedChainIds: z.array(z.number().int()),
   allowedProtocols: z.array(z.string()),
   allowedActions: z.array(z.string()),
+  allowedTokens: z.array(z.string()).optional(),
   blockedTokens: z.array(z.string()),
   maxSlippageBps: z.number().int(),
   maxTradeUsd: z.number(),
@@ -106,10 +116,10 @@ export const ExecutionResultSchema = z.object({
 export type TokenRef = z.infer<typeof TokenRefSchema>;
 export type Amount = z.infer<typeof AmountSchema>;
 export type SwapAction = z.infer<typeof SwapActionSchema>;
+export type ApprovalAction = z.infer<typeof ApprovalActionSchema>;
 export type Action = z.infer<typeof ActionSchema>;
 export type AgentPlan = z.infer<typeof AgentPlanSchema>;
 export type Policy = z.infer<typeof PolicySchema>;
 export type Quote = z.infer<typeof QuoteSchema>;
 export type RiskAssessment = z.infer<typeof RiskAssessmentSchema>;
 export type ExecutionResult = z.infer<typeof ExecutionResultSchema>;
-

@@ -55,10 +55,11 @@ app.post("/api/run", async (context) => {
     executionMode: request.executionMode
   });
 
-  const quote = preQuoteValidation.status === "blocked"
+  const quote = preQuoteValidation.status === "blocked" || !hasSwapAction(planWithIds)
     ? undefined
     : await new UniswapClient().quote(planWithIds, request.walletAddress ?? "0x0000000000000000000000000000000000000001");
-  const riskAssessment = assessLocally({});
+  const transaction = createTransactionContext(planWithIds);
+  const riskAssessment = assessLocally(transaction ?? {});
   const postQuoteValidation = validatePostQuote({
     plan: planWithIds,
     policy,
@@ -66,7 +67,8 @@ app.post("/api/run", async (context) => {
     riskAssessment,
     executionMode: request.executionMode,
     humanApproval: request.humanApproval,
-    walletNativeBalanceAfterWei: "30000000000000000"
+    walletNativeBalanceAfterWei: "30000000000000000",
+    transaction
   });
 
   const execution = postQuoteValidation.status === "blocked"
@@ -110,6 +112,7 @@ app.post("/api/run", async (context) => {
     plan: planWithIds,
     preQuoteValidation,
     quote,
+    facts,
     postQuoteValidation,
     execution,
     receipt,
@@ -127,6 +130,22 @@ function createExecutionAdapter(mode: "simulate" | "manual" | "keeperhub") {
   if (mode === "manual") return new ManualSignAdapter();
   if (mode === "keeperhub") return new KeeperHubAdapter();
   return new SimulateAdapter();
+}
+
+function hasSwapAction(plan: { actions: Array<{ type: string }> }): boolean {
+  return plan.actions.some((action) => action.type === "swap");
+}
+
+function createTransactionContext(plan: { actions: Array<any> }) {
+  const approval = plan.actions.find((action) => action.type === "approve");
+  if (!approval) {
+    return undefined;
+  }
+  return {
+    data: "0x095ea7b3",
+    decodedFunction: "approve",
+    approvalAmount: approval.amount.raw
+  };
 }
 
 const port = Number(process.env.PORT ?? 8787);
