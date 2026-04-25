@@ -96,6 +96,31 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.19.17)
 
+  packages/examples:
+    dependencies:
+      '@rb-agent-protocol/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rb-agent-protocol/keeperhub':
+        specifier: workspace:*
+        version: link:../keeperhub
+      '@rb-agent-protocol/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@rb-agent-protocol/ontology':
+        specifier: workspace:*
+        version: link:../ontology
+      '@rb-agent-protocol/uniswap':
+        specifier: workspace:*
+        version: link:../uniswap
+      tsx:
+        specifier: ^4.19.2
+        version: 4.21.0
+    devDependencies:
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   packages/keeperhub:
     dependencies:
       '@rb-agent-protocol/ontology':

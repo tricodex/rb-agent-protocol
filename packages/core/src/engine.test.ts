@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AgentPlan, Policy, Quote } from "@rb-agent-protocol/ontology";
 import { validatePostQuote, validatePreQuote } from "./engine.js";
+import { createReceiptIntegrity, verifyReceiptIntegrity } from "./receipts.js";
 
 const policy: Policy = {
   policyId: "default-safe-swap-policy",
@@ -179,6 +180,38 @@ describe("rule engine", () => {
     expect(report.status).toBe("blocked");
     expect(report.ruleResults.find((rule) => rule.ruleId === "R011")?.status).toBe("fail");
     expect(report.ruleResults.find((rule) => rule.ruleId === "R021")?.status).toBe("fail");
+  });
+
+  it("verifies receipt integrity hashes", () => {
+    const receipt = {
+      id: "receipt_test",
+      createdAt: "2026-04-25T00:00:00.000Z",
+      agent: {
+        id: "agent_test",
+        name: "Test Agent",
+        modelProvider: "mock" as const,
+        modelName: "mock",
+        policyId: policy.policyId,
+        allowedActions: policy.allowedActions
+      },
+      goal: {
+        id: "goal_test",
+        userId: "user_test",
+        rawText: "Quote swapping 0.01 ETH to USDC. Do not execute.",
+        createdAt: "2026-04-25T00:00:00.000Z"
+      },
+      plan,
+      facts: [],
+      ruleResults: [],
+      execution: {
+        mode: "simulate" as const,
+        status: "simulated" as const,
+        txHash: null
+      }
+    };
+    const signed = { ...receipt, integrity: createReceiptIntegrity(receipt) };
+    expect(verifyReceiptIntegrity(signed)).toBe(true);
+    expect(verifyReceiptIntegrity({ ...signed, execution: { ...signed.execution, status: "blocked" } })).toBe(false);
   });
 });
 

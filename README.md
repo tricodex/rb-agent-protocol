@@ -24,8 +24,9 @@ flowchart LR
 - Ollama, Gemini, and deterministic local planner adapters.
 - Uniswap quote adapter with mock-safe fallback when no API key is configured.
 - Simulate, manual-sign, and KeeperHub execution adapter interfaces.
-- Local receipt writing and a placeholder 0G storage adapter.
+- Local receipt writing, integrity hashes, and a 0G storage payload adapter.
 - React demo UI for goal, plan, rule verdicts, quote, execution, and receipt.
+- A working example agent that consumes the framework as a package.
 
 ## Quick Start
 
@@ -41,6 +42,22 @@ Web UI: `http://localhost:5173`
 
 The deterministic `mock` planner and mock quote path work without secrets. Live providers use the variables in `.env.example`.
 
+## Example Agent
+
+Run the packaged safe-swap example:
+
+```bash
+pnpm --filter @rb-agent-protocol/examples safe-swap
+```
+
+The example agent runs three goals through the same framework pipeline used by the API:
+
+- safe quote request,
+- unsupported-token block,
+- unlimited-approval block.
+
+Each run writes a receipt under `data/example-receipts` with a SHA-256 integrity hash.
+
 ## Core Flow
 
 1. User enters a natural-language goal.
@@ -49,7 +66,7 @@ The deterministic `mock` planner and mock quote path work without secrets. Live 
 4. Uniswap quote is requested or mocked.
 5. Post-quote rules validate quote availability, simulation failure, gas, Permit2, reserve, human approval, risk, transaction data, and critical functions.
 6. Execution adapter simulates, requests manual signature, or delegates to KeeperHub.
-7. Receipt is written with plan, facts, rule results, quote, execution status, and storage pointer.
+7. Receipt is written with plan, facts, rule results, quote, execution status, integrity hash, and storage pointer.
 
 ## Rule Examples
 
@@ -72,8 +89,8 @@ packages/llm  Planner adapters
 packages/uniswap Quote adapter
 packages/keeperhub Execution and risk adapters
 packages/storage Receipt storage adapters
+packages/examples Working example agents
 policies      Sample policy files
 tokens        Token registry
 fixtures      Golden goal examples
 ```
-

@@ -1,0 +1,23 @@
+{
+  "name": "@rb-agent-protocol/examples",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "safe-swap": "tsx src/safe-swap-agent.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@rb-agent-protocol/core": "workspace:*",
+    "@rb-agent-protocol/keeperhub": "workspace:*",
+    "@rb-agent-protocol/llm": "workspace:*",
+    "@rb-agent-protocol/ontology": "workspace:*",
+    "@rb-agent-protocol/uniswap": "workspace:*",
+    "tsx": "^4.19.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
+

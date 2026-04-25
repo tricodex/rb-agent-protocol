@@ -10,7 +10,8 @@ type RunResponse = {
   facts: unknown[];
   postQuoteValidation: ValidationReport;
   execution: { status: string; reason?: string; mode: string };
-  receipt: { id: string; storage?: { uri: string; provider: string } };
+  receipt: { id: string; integrity?: { algorithm: string; contentHash: string }; storage?: { uri: string; provider: string } };
+  receiptIntegrity?: { algorithm: string; contentHash: string };
   explanation: string;
 };
 
@@ -188,12 +189,18 @@ function ReceiptPanel({ result, blockingRules }: { result: RunResponse | null; b
             <dt>Mode</dt><dd>{result.execution.mode}</dd>
             <dt>Blocking rules</dt><dd>{blockingRules}</dd>
             <dt>Receipt</dt><dd>{result.receipt.id}</dd>
+            <dt>Integrity</dt><dd>{result.receipt.integrity?.algorithm}: {shortHash(result.receipt.integrity?.contentHash)}</dd>
             <dt>Storage</dt><dd>{result.receipt.storage?.provider}: {result.receipt.storage?.uri}</dd>
           </dl>
         </div>
       )}
     </article>
   );
+}
+
+function shortHash(hash: string | undefined): string {
+  if (!hash) return "pending";
+  return `${hash.slice(0, 12)}...${hash.slice(-8)}`;
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

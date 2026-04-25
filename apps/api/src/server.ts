@@ -116,6 +116,7 @@ app.post("/api/run", async (context) => {
     postQuoteValidation,
     execution,
     receipt,
+    receiptIntegrity: receipt.integrity,
     explanation
   });
 });

@@ -56,6 +56,10 @@ export type StoragePointer = {
 export type ExecutionReceipt = {
   id: string;
   createdAt: string;
+  integrity?: {
+    algorithm: "sha256";
+    contentHash: string;
+  };
   agent: Agent;
   goal: Goal;
   plan: AgentPlan;
@@ -66,4 +70,3 @@ export type ExecutionReceipt = {
   execution: ExecutionResult;
   storage?: StoragePointer;
 };
-
