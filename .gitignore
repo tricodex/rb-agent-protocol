@@ -6,7 +6,3 @@ dist/
 .env.*
 !.env.example
 data/receipts/*.json
-docs/
-presentation/
-personal/
-
