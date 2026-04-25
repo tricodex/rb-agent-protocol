@@ -1,0 +1,196 @@
+import { CheckCircle2, CircleDot, FileJson, Play, ShieldCheck, XCircle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+import "./styles.css";
+
+type RunResponse = {
+  plan: unknown;
+  preQuoteValidation: ValidationReport;
+  quote?: unknown;
+  postQuoteValidation: ValidationReport;
+  execution: { status: string; reason?: string; mode: string };
+  receipt: { id: string; storage?: { uri: string; provider: string } };
+  explanation: string;
+};
+
+type ValidationReport = {
+  status: "approved" | "blocked" | "warning";
+  ruleResults: Array<{
+    ruleId: string;
+    description: string;
+    status: "pass" | "fail" | "warn" | "not_applicable";
+    severity: string;
+    evidence: unknown;
+  }>;
+};
+
+const examples = [
+  "Quote swapping 0.01 ETH to USDC. Do not execute.",
+  "Swap 0.01 ETH to USDC if slippage is under 0.5%.",
+  "Swap 0.01 ETH to USDC with up to 5% slippage."
+];
+
+function App() {
+  const [goal, setGoal] = useState(examples[0]);
+  const [llmProvider, setLlmProvider] = useState("mock");
+  const [executionMode, setExecutionMode] = useState("simulate");
+  const [walletAddress, setWalletAddress] = useState("0x0000000000000000000000000000000000000001");
+  const [humanApproval, setHumanApproval] = useState(false);
+  const [result, setResult] = useState<RunResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const blockingRules = useMemo(() => result?.postQuoteValidation.ruleResults.filter((rule) => rule.status === "fail" && rule.severity === "blocking") ?? [], [result]);
+
+  async function run() {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ goal, llmProvider, executionMode, walletAddress, humanApproval })
+      });
+      if (!response.ok) throw new Error(await response.text());
+      setResult(await response.json());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Run failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="shell">
+      <section className="control-band">
+        <div>
+          <p className="eyebrow">RB Agent Protocol</p>
+          <h1>Policy-gated onchain agent execution</h1>
+        </div>
+        <button className="run-button" onClick={run} disabled={loading}>
+          <Play size={18} />
+          {loading ? "Running" : "Run"}
+        </button>
+      </section>
+
+      <section className="workspace">
+        <aside className="panel input-panel">
+          <label>
+            Goal
+            <textarea value={goal} onChange={(event) => setGoal(event.target.value)} />
+          </label>
+          <div className="chips">
+            {examples.map((example) => (
+              <button key={example} onClick={() => setGoal(example)}>{example}</button>
+            ))}
+          </div>
+          <label>
+            Wallet
+            <input value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} />
+          </label>
+          <fieldset>
+            <legend>Planner</legend>
+            {["mock", "ollama", "gemini"].map((provider) => (
+              <label className="radio" key={provider}>
+                <input type="radio" checked={llmProvider === provider} onChange={() => setLlmProvider(provider)} />
+                {provider}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset>
+            <legend>Execution</legend>
+            {["simulate", "manual", "keeperhub"].map((mode) => (
+              <label className="radio" key={mode}>
+                <input type="radio" checked={executionMode === mode} onChange={() => setExecutionMode(mode)} />
+                {mode}
+              </label>
+            ))}
+          </fieldset>
+          <label className="approval">
+            <input type="checkbox" checked={humanApproval} onChange={(event) => setHumanApproval(event.target.checked)} />
+            Human approval
+          </label>
+        </aside>
+
+        <section className="result-grid">
+          <Pipeline result={result} />
+          {error && <div className="error">{error}</div>}
+          <JsonPanel title="Agent plan" icon={<FileJson size={18} />} value={result?.plan} />
+          <RulesPanel report={result?.postQuoteValidation} />
+          <JsonPanel title="Uniswap quote" icon={<CircleDot size={18} />} value={result?.quote} />
+          <ReceiptPanel result={result} blockingRules={blockingRules.length} />
+        </section>
+      </section>
+    </main>
+  );
+}
+
+function Pipeline({ result }: { result: RunResponse | null }) {
+  const steps = ["Goal", "Plan", "Rules", "Quote", "Rules", "Execute", "Receipt"];
+  return (
+    <div className="pipeline">
+      {steps.map((step, index) => (
+        <div className="step" key={`${step}-${index}`}>
+          <span>{step}</span>
+          {result ? <CheckCircle2 size={16} /> : <CircleDot size={16} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function JsonPanel({ title, icon, value }: { title: string; icon: React.ReactNode; value: unknown }) {
+  return (
+    <article className="panel">
+      <h2>{icon}{title}</h2>
+      <pre>{value ? JSON.stringify(value, null, 2) : "Waiting for run..."}</pre>
+    </article>
+  );
+}
+
+function RulesPanel({ report }: { report?: ValidationReport }) {
+  return (
+    <article className="panel rules-panel">
+      <h2><ShieldCheck size={18} />Rule verdict</h2>
+      {!report && <p className="empty">Waiting for run...</p>}
+      {report && (
+        <>
+          <div className={`verdict ${report.status}`}>{report.status}</div>
+          <div className="rules-list">
+            {report.ruleResults.map((rule) => (
+              <div className="rule" key={rule.ruleId}>
+                {rule.status === "fail" ? <XCircle size={16} /> : <CheckCircle2 size={16} />}
+                <span className={`badge ${rule.status}`}>{rule.status}</span>
+                <span>{rule.ruleId}: {rule.description}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
+
+function ReceiptPanel({ result, blockingRules }: { result: RunResponse | null; blockingRules: number }) {
+  return (
+    <article className="panel receipt-panel">
+      <h2><FileJson size={18} />Execution receipt</h2>
+      {!result && <p className="empty">Waiting for run...</p>}
+      {result && (
+        <div className="receipt-body">
+          <p>{result.explanation}</p>
+          <dl>
+            <dt>Status</dt><dd>{result.execution.status}</dd>
+            <dt>Mode</dt><dd>{result.execution.mode}</dd>
+            <dt>Blocking rules</dt><dd>{blockingRules}</dd>
+            <dt>Receipt</dt><dd>{result.receipt.id}</dd>
+            <dt>Storage</dt><dd>{result.receipt.storage?.provider}: {result.receipt.storage?.uri}</dd>
+          </dl>
+        </div>
+      )}
+    </article>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<App />);
+
