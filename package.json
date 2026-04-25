@@ -1,0 +1,19 @@
+{
+  "name": "rb-agent-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @rb-agent-protocol/api dev",
+    "dev:web": "pnpm --filter @rb-agent-protocol/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter @rb-agent-protocol/core test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
+

@@ -1,0 +1,18 @@
+{
+  "policyId": "default-safe-swap-policy",
+  "version": "0.1.0",
+  "allowedChainIds": [1, 8453, 42161, 11155111, 84532],
+  "allowedProtocols": ["uniswap"],
+  "allowedActions": ["swap", "rebalance", "read_balance", "quote"],
+  "blockedTokens": [],
+  "maxSlippageBps": 50,
+  "maxTradeUsd": 100,
+  "maxGasUsd": 10,
+  "minNativeBalanceAfterWei": "20000000000000000",
+  "maxRiskLevel": "medium",
+  "requireHumanApprovalForExecution": true,
+  "allowPermit2": true,
+  "allowUnlimitedApprovals": false,
+  "executionModes": ["simulate", "manual", "keeperhub"]
+}
+

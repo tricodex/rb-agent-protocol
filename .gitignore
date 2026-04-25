@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.turbo/
+.vite/
+.env
+.env.*
+!.env.example
+data/receipts/*.json
+docs/
+presentation/
+personal/
+
