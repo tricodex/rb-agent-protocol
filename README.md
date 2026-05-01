@@ -28,10 +28,6 @@ flowchart LR
 - React demo UI for goal, plan, rule verdicts, quote, execution, and receipt.
 - A working example agent that consumes the framework as a package.
 
-## Integrations
-
-See [INTEGRATIONS.md](./INTEGRATIONS.md) for the adapter-level approach for Uniswap, KeeperHub, and 0G.
-
 ## Quick Start
 
 ```bash
@@ -45,6 +41,12 @@ API: `http://localhost:8787`
 Web UI: `http://localhost:5173`
 
 The deterministic `mock` planner and mock quote path work without secrets. Live providers use the variables in `.env.example`.
+
+## Integrations
+
+- Uniswap is used as the quote source for swap plans. Quote data becomes rule evidence before execution is allowed.
+- KeeperHub is represented as an execution adapter and risk-assessment boundary. Local risk checks are used when remote credentials are not configured.
+- 0G storage support currently prepares hash-backed receipt payloads and storage pointers. Local receipt writing is the default development path.
 
 ## Example Agent
 
@@ -78,9 +80,11 @@ Each run writes a receipt under `data/example-receipts` with a SHA-256 integrity
 - `R005`: Slippage must be under policy and user maximum.
 - `R008`: Quote simulation must not fail.
 - `R010`: Permit2 requirements must be satisfied before execution.
+- `R011`: Unlimited token approvals are blocked unless explicitly allowed.
 - `R013`: Human approval is required for value-moving execution.
 - `R014`: Risk level must be acceptable.
 - `R016`: Transaction data must be non-empty before broadcast.
+- `R020`: Tokens must be supported by policy.
 
 ## Repository Layout
 
