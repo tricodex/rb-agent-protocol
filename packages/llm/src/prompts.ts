@@ -16,26 +16,51 @@ Rules:
 export const PLAN_SCHEMA_FOR_MODELS = {
   type: "object",
   properties: {
-    intent: { enum: ["quote", "swap", "rebalance", "read_balance", "approve"] },
+    intent: { type: "string", enum: ["quote", "swap", "rebalance", "read_balance", "approve"] },
     chainId: { type: "integer" },
     actions: {
       type: "array",
       items: {
         type: "object",
         properties: {
-          type: { enum: ["swap", "approve"] },
-          tokenIn: { type: "object" },
-          tokenOut: { type: "object" },
-          amountIn: { type: "object" },
+          type: { type: "string", enum: ["swap", "approve"] },
+          tokenIn: tokenRefSchema(),
+          tokenOut: tokenRefSchema(),
+          amountIn: amountSchema(),
           slippageToleranceBps: { type: "integer" },
-          protocolPreference: { enum: ["uniswap"] }
+          protocolPreference: { type: "string", enum: ["uniswap"] }
         },
         required: ["type", "tokenIn", "tokenOut", "amountIn", "slippageToleranceBps", "protocolPreference"]
       }
     },
     constraints: { type: "object" },
-    executionPreference: { enum: ["simulate", "manual", "keeperhub"] },
+    executionPreference: { type: "string", enum: ["simulate", "manual", "keeperhub"] },
     requiresHumanApproval: { type: "boolean" }
   },
   required: ["intent", "chainId", "actions", "constraints", "executionPreference", "requiresHumanApproval"]
 } as const;
+
+function tokenRefSchema() {
+  return {
+    type: "object",
+    properties: {
+      symbol: { type: "string" },
+      address: { type: "string" },
+      decimals: { type: "integer" },
+      isNative: { type: "boolean" }
+    },
+    required: ["symbol", "address", "decimals"]
+  } as const;
+}
+
+function amountSchema() {
+  return {
+    type: "object",
+    properties: {
+      raw: { type: "string" },
+      decimals: { type: "integer" },
+      human: { type: "string" }
+    },
+    required: ["raw", "decimals", "human"]
+  } as const;
+}
