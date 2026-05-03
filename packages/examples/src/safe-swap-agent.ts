@@ -7,6 +7,7 @@ import {
   type Agent,
   type Goal
 } from "@rb-agent-protocol/core";
+import { config } from "dotenv";
 import { SimulateAdapter, assessLocally } from "@rb-agent-protocol/keeperhub";
 import { MockProvider } from "@rb-agent-protocol/llm";
 import { loadPolicy } from "@rb-agent-protocol/ontology";
@@ -15,6 +16,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+config({ path: resolve(repoRoot, ".env") });
 const goals = [
   "Quote swapping 0.01 ETH to USDC. Do not execute.",
   "Swap 0.01 ETH to DOGE on Ethereum.",

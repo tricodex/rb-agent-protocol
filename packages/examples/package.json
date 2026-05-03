@@ -14,10 +14,10 @@
     "@rb-agent-protocol/llm": "workspace:*",
     "@rb-agent-protocol/ontology": "workspace:*",
     "@rb-agent-protocol/uniswap": "workspace:*",
+    "dotenv": "^17.4.2",
     "tsx": "^4.19.2"
   },
   "devDependencies": {
     "typescript": "^5.7.2"
   }
 }
-

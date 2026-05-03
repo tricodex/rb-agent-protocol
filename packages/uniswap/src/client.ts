@@ -7,6 +7,10 @@ export class UniswapClient {
     private readonly baseUrl = process.env.UNISWAP_BASE_URL ?? "https://trade-api.gateway.uniswap.org/v1"
   ) {}
 
+  isConfigured(): boolean {
+    return Boolean(this.apiKey);
+  }
+
   async quote(plan: AgentPlan, swapper: string): Promise<Quote> {
     if (!this.apiKey) {
       return createMockQuote(plan);
@@ -26,4 +30,3 @@ export class UniswapClient {
     return normalizeQuote(await response.json(), plan);
   }
 }
-

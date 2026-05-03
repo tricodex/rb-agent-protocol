@@ -39,16 +39,26 @@ export function normalizeQuote(raw: any, plan: AgentPlan): Quote {
     tokenIn: action.tokenIn,
     tokenOut: action.tokenOut,
     amountIn: action.amountIn.raw,
-    amountOut: raw.quote?.amountOut ?? raw.amountOut ?? raw.output?.amount,
+    amountOut: raw.quote?.output?.amount ?? raw.quote?.amountOut ?? raw.amountOut ?? raw.output?.amount,
     estimatedGas: raw.quote?.gasUseEstimate ?? raw.gasUseEstimate,
-    estimatedGasUsd: Number(raw.quote?.gasUseEstimateUSD ?? raw.gasUseEstimateUSD ?? Number.NaN) || undefined,
+    estimatedGasUsd: Number(raw.quote?.gasFeeUSD ?? raw.quote?.gasUseEstimateUSD ?? raw.gasUseEstimateUSD ?? Number.NaN) || undefined,
     slippageBps: action.slippageToleranceBps,
     route: raw.route ?? raw.quote?.route,
     permitData: raw.permitData ?? null,
-    txFailureReason: raw.txFailureReason ?? raw.quote?.txFailureReason ?? null,
+    txFailureReason: normalizeFailureReason(raw.txFailureReason ?? raw.quote?.txFailureReason ?? raw.quote?.txFailureReasons),
     deadline: raw.deadline,
     raw
   };
+}
+
+function normalizeFailureReason(value: unknown): string | null {
+  if (Array.isArray(value)) {
+    return value.length > 0 ? value.join(", ") : null;
+  }
+  if (typeof value === "string") {
+    return value.length > 0 ? value : null;
+  }
+  return null;
 }
 
 export function createMockQuote(plan: AgentPlan): Quote {
@@ -73,4 +83,3 @@ export function createMockQuote(plan: AgentPlan): Quote {
     raw: { simulated: true }
   };
 }
-

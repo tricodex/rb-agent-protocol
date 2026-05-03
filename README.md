@@ -48,6 +48,12 @@ The deterministic `mock` planner and mock quote path work without secrets. Live 
 - KeeperHub is represented as an execution adapter and risk-assessment boundary. Local risk checks are used when remote credentials are not configured.
 - 0G storage support currently prepares hash-backed receipt payloads and storage pointers. Local receipt writing is the default development path.
 
+Check local integration configuration:
+
+```bash
+curl http://localhost:8787/api/integrations/status
+```
+
 ## Example Agent
 
 Run the packaged safe-swap example:

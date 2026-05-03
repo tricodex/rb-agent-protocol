@@ -1,4 +1,5 @@
 import { serve } from "@hono/node-server";
+import { config } from "dotenv";
 import {
   compileFacts,
   createReceiptId,
@@ -19,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+config({ path: resolve(repoRoot, ".env") });
 const RunRequestSchema = z.object({
   goal: z.string().min(1),
   walletAddress: z.string().optional(),
@@ -31,6 +33,32 @@ const app = new Hono();
 app.use("*", cors());
 
 app.get("/health", (context) => context.json({ ok: true }));
+
+app.get("/api/integrations/status", async (context) => {
+  const keeperHub = new KeeperHubAdapter();
+  const uniswap = new UniswapClient();
+  const zeroGConfigured = Boolean(process.env.ZERO_G_PRIVATE_KEY && process.env.ZERO_G_RPC_URL && process.env.ZERO_G_INDEXER_RPC);
+  const geminiConfigured = Boolean(process.env.GEMINI_API_KEY);
+
+  return context.json({
+    gemini: {
+      configured: geminiConfigured,
+      model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+      status: geminiConfigured ? "configured" : "not_configured"
+    },
+    uniswap: {
+      configured: uniswap.isConfigured(),
+      baseUrl: process.env.UNISWAP_BASE_URL ?? "https://trade-api.gateway.uniswap.org/v1",
+      status: uniswap.isConfigured() ? "configured" : "mock_fallback"
+    },
+    keeperhub: await keeperHub.checkConnection(),
+    zeroG: {
+      configured: zeroGConfigured,
+      status: zeroGConfigured ? "configured" : "not_configured",
+      requirement: "0G Storage upload needs ZERO_G_PRIVATE_KEY, ZERO_G_RPC_URL, and ZERO_G_INDEXER_RPC. A funded signer may be required for transaction-backed upload."
+    }
+  });
+});
 
 app.post("/api/run", async (context) => {
   const request = RunRequestSchema.parse(await context.req.json());
@@ -120,6 +148,22 @@ app.post("/api/run", async (context) => {
     explanation
   });
 });
+
+app.onError((error, context) => {
+  const message = error instanceof Error ? error.message : "Unknown error";
+  return context.json({
+    error: {
+      message: redactProviderError(message)
+    }
+  }, 500);
+});
+
+function redactProviderError(message: string): string {
+  if (message.includes("API key not valid") || message.includes("API_KEY_INVALID")) {
+    return "Provider rejected the configured API key. Check the relevant .env value.";
+  }
+  return message.replace(/Bearer\s+[A-Za-z0-9._-]+/g, "Bearer [redacted]");
+}
 
 function createProvider(name: "mock" | "ollama" | "gemini"): LLMProvider {
   if (name === "ollama") return new OllamaProvider();

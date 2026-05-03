@@ -41,8 +41,54 @@ export class KeeperHubAdapter implements ExecutionAdapter {
 
   constructor(
     private readonly apiKey = process.env.KEEPERHUB_API_KEY,
-    private readonly mcpUrl = process.env.KEEPERHUB_MCP_URL ?? "https://app.keeperhub.com/mcp"
+    private readonly mcpUrl = process.env.KEEPERHUB_MCP_URL ?? "https://app.keeperhub.com/mcp",
+    private readonly apiBaseUrl = process.env.KEEPERHUB_API_BASE_URL ?? "https://app.keeperhub.com/api"
   ) {}
+
+  isConfigured(): boolean {
+    return Boolean(this.apiKey);
+  }
+
+  async checkConnection(): Promise<{
+    configured: boolean;
+    mcpUrl: string;
+    apiBaseUrl: string;
+    status: "not_configured" | "ok" | "error";
+    message: string;
+  }> {
+    if (!this.apiKey) {
+      return {
+        configured: false,
+        mcpUrl: this.mcpUrl,
+        apiBaseUrl: this.apiBaseUrl,
+        status: "not_configured",
+        message: "KEEPERHUB_API_KEY is not configured. Create a kh_ organization key in KeeperHub settings."
+      };
+    }
+
+    const response = await fetch(`${this.apiBaseUrl}/workflows?limit=1`, {
+      headers: {
+        "Authorization": `Bearer ${this.apiKey}`,
+        "Accept": "application/json"
+      }
+    });
+    if (!response.ok) {
+      return {
+        configured: true,
+        mcpUrl: this.mcpUrl,
+        apiBaseUrl: this.apiBaseUrl,
+        status: "error",
+        message: `KeeperHub API returned ${response.status}.`
+      };
+    }
+    return {
+      configured: true,
+      mcpUrl: this.mcpUrl,
+      apiBaseUrl: this.apiBaseUrl,
+      status: "ok",
+      message: "KeeperHub API authentication works."
+    };
+  }
 
   async execute(_plan: ApprovedExecutionPlan): Promise<ExecutionResult> {
     if (!this.apiKey) {
