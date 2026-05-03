@@ -1,4 +1,4 @@
-import { Binary, CheckCircle2, CircleDot, FileJson, Play, ShieldCheck, XCircle } from "lucide-react";
+import { Binary, CheckCircle2, CircleDot, FileJson, Play, ShieldCheck, UploadCloud, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
@@ -10,9 +10,19 @@ type RunResponse = {
   facts: unknown[];
   postQuoteValidation: ValidationReport;
   execution: { status: string; reason?: string; mode: string };
-  receipt: { id: string; integrity?: { algorithm: string; contentHash: string }; storage?: { uri: string; provider: string } };
+  receipt: { id: string; integrity?: { algorithm: string; contentHash: string }; storage?: StoragePointer };
   receiptIntegrity?: { algorithm: string; contentHash: string };
   explanation: string;
+};
+
+type StoragePointer = {
+  provider: string;
+  uri: string;
+  rootHash?: string;
+  txHash?: string;
+  txSeq?: number;
+  fileName?: string;
+  contentHash?: string;
 };
 
 type ValidationReport = {
@@ -62,6 +72,12 @@ function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function updateReceiptStorage(storage: StoragePointer) {
+    setResult((current) => current
+      ? { ...current, receipt: { ...current.receipt, storage } }
+      : current);
   }
 
   return (
@@ -123,7 +139,7 @@ function App() {
           <RulesPanel report={result?.postQuoteValidation} />
           <JsonPanel title="Uniswap quote" icon={<CircleDot size={18} />} value={result?.quote} />
           <JsonPanel title="Compiled facts" icon={<Binary size={18} />} value={result?.facts} />
-          <ReceiptPanel result={result} blockingRules={blockingRules.length} />
+          <ReceiptPanel result={result} blockingRules={blockingRules.length} onStorageUploaded={updateReceiptStorage} />
         </section>
       </section>
     </main>
@@ -176,7 +192,38 @@ function RulesPanel({ report }: { report?: ValidationReport }) {
   );
 }
 
-function ReceiptPanel({ result, blockingRules }: { result: RunResponse | null; blockingRules: number }) {
+function ReceiptPanel({
+  result,
+  blockingRules,
+  onStorageUploaded
+}: {
+  result: RunResponse | null;
+  blockingRules: number;
+  onStorageUploaded: (storage: StoragePointer) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  async function uploadToZeroG() {
+    if (!result) return;
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const response = await fetch("/api/storage/0g/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ receiptId: result.receipt.id })
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const body = await response.json() as { storage: StoragePointer };
+      onStorageUploaded(body.storage);
+    } catch (caught) {
+      setUploadError(caught instanceof Error ? caught.message : "0G upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <article className="panel receipt-panel">
       <h2><FileJson size={18} />Execution receipt</h2>
@@ -184,6 +231,11 @@ function ReceiptPanel({ result, blockingRules }: { result: RunResponse | null; b
       {result && (
         <div className="receipt-body">
           <p>{result.explanation}</p>
+          <button className="secondary-button" onClick={uploadToZeroG} disabled={uploading}>
+            <UploadCloud size={16} />
+            {uploading ? "Uploading" : "Upload receipt to 0G"}
+          </button>
+          {uploadError && <p className="inline-error">{uploadError}</p>}
           <dl>
             <dt>Status</dt><dd>{result.execution.status}</dd>
             <dt>Mode</dt><dd>{result.execution.mode}</dd>
@@ -191,6 +243,8 @@ function ReceiptPanel({ result, blockingRules }: { result: RunResponse | null; b
             <dt>Receipt</dt><dd>{result.receipt.id}</dd>
             <dt>Integrity</dt><dd>{result.receipt.integrity?.algorithm}: {shortHash(result.receipt.integrity?.contentHash)}</dd>
             <dt>Storage</dt><dd>{result.receipt.storage?.provider}: {result.receipt.storage?.uri}</dd>
+            {result.receipt.storage?.rootHash && <><dt>0G root</dt><dd>{result.receipt.storage.rootHash}</dd></>}
+            {result.receipt.storage?.txHash && <><dt>0G tx</dt><dd>{result.receipt.storage.txHash}</dd></>}
           </dl>
         </div>
       )}

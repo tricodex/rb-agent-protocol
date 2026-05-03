@@ -24,7 +24,7 @@ flowchart LR
 - Ollama, Gemini, and deterministic local planner adapters.
 - Uniswap quote adapter with mock-safe fallback when no API key is configured.
 - Simulate, manual-sign, and KeeperHub execution adapter interfaces.
-- Local receipt writing, integrity hashes, and a 0G storage payload adapter.
+- Local receipt writing, integrity hashes, and a 0G Storage adapter for receipt uploads.
 - React demo UI for goal, plan, rule verdicts, quote, execution, and receipt.
 - A working example agent that consumes the framework as a package.
 
@@ -46,12 +46,20 @@ The deterministic `mock` planner and mock quote path work without secrets. Live 
 
 - Uniswap is used as the quote source for swap plans. Quote data becomes rule evidence before execution is allowed.
 - KeeperHub is represented as an execution adapter and risk-assessment boundary. Local risk checks are used when remote credentials are not configured.
-- 0G storage support currently prepares hash-backed receipt payloads and storage pointers. Local receipt writing is the default development path.
+- 0G Storage can upload saved receipt JSON through the backend when a funded server-side signer and 0G RPC/indexer endpoints are configured. Local receipt writing remains the default development path.
 
 Check local integration configuration:
 
 ```bash
 curl http://localhost:8787/api/integrations/status
+```
+
+Upload an existing local receipt to 0G Storage:
+
+```bash
+curl -X POST http://localhost:8787/api/storage/0g/upload \
+  -H 'Content-Type: application/json' \
+  -d '{"receiptId":"rbp_example"}'
 ```
 
 ## Example Agent
@@ -79,6 +87,7 @@ Each run writes a receipt under `data/example-receipts` with a SHA-256 integrity
 5. Post-quote rules validate quote availability, simulation failure, gas, Permit2, reserve, human approval, risk, transaction data, and critical functions.
 6. Execution adapter simulates, requests manual signature, or delegates to KeeperHub.
 7. Receipt is written with plan, facts, rule results, quote, execution status, integrity hash, and storage pointer.
+8. A saved receipt can be uploaded to 0G Storage, returning a root hash and transaction metadata.
 
 ## Rule Examples
 

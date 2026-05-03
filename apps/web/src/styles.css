@@ -60,6 +60,25 @@ h1 {
   padding: 0 18px;
 }
 
+.secondary-button {
+  align-items: center;
+  background: #edf6f0;
+  border: 1px solid #bdd8c8;
+  border-radius: 6px;
+  color: #17201d;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 800;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
 .workspace {
   display: grid;
   gap: 18px;
@@ -248,6 +267,16 @@ pre {
 
 .receipt-body p {
   margin-top: 0;
+}
+
+.receipt-body .secondary-button {
+  margin: 0 0 14px;
+}
+
+.inline-error {
+  color: #7b1a10;
+  font-size: 13px;
+  margin: 0 0 12px;
 }
 
 dl {

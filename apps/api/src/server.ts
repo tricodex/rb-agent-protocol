@@ -3,6 +3,7 @@ import { config } from "dotenv";
 import {
   compileFacts,
   createReceiptId,
+  readLocalReceipt,
   validatePostQuote,
   validatePreQuote,
   writeLocalReceipt,
@@ -12,6 +13,7 @@ import {
 import { KeeperHubAdapter, ManualSignAdapter, SimulateAdapter, assessLocally } from "@rb-agent-protocol/keeperhub";
 import { GeminiProvider, MockProvider, OllamaProvider, type LLMProvider } from "@rb-agent-protocol/llm";
 import { loadPolicy } from "@rb-agent-protocol/ontology";
+import { ZeroGStorageAdapter } from "@rb-agent-protocol/storage";
 import { UniswapClient } from "@rb-agent-protocol/uniswap";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -37,7 +39,7 @@ app.get("/health", (context) => context.json({ ok: true }));
 app.get("/api/integrations/status", async (context) => {
   const keeperHub = new KeeperHubAdapter();
   const uniswap = new UniswapClient();
-  const zeroGConfigured = Boolean(process.env.ZERO_G_PRIVATE_KEY && process.env.ZERO_G_RPC_URL && process.env.ZERO_G_INDEXER_RPC);
+  const zeroG = new ZeroGStorageAdapter();
   const geminiConfigured = Boolean(process.env.GEMINI_API_KEY);
 
   return context.json({
@@ -52,11 +54,23 @@ app.get("/api/integrations/status", async (context) => {
       status: uniswap.isConfigured() ? "configured" : "mock_fallback"
     },
     keeperhub: await keeperHub.checkConnection(),
-    zeroG: {
-      configured: zeroGConfigured,
-      status: zeroGConfigured ? "configured" : "not_configured",
-      requirement: "0G Storage upload needs ZERO_G_PRIVATE_KEY, ZERO_G_RPC_URL, and ZERO_G_INDEXER_RPC. A funded signer may be required for transaction-backed upload."
-    }
+    zeroG: await getZeroGStatus(zeroG)
+  });
+});
+
+app.post("/api/storage/0g/upload", async (context) => {
+  const body = z.object({ receiptId: z.string().min(1) }).parse(await context.req.json());
+  const receipt = await readLocalReceipt(body.receiptId, resolve(repoRoot, "data/receipts"));
+  const pointer = await new ZeroGStorageAdapter().saveReceipt(receipt);
+  const updatedReceipt = await writeLocalReceipt({
+    ...receipt,
+    storage: pointer
+  }, resolve(repoRoot, "data/receipts"));
+
+  return context.json({
+    storage: pointer,
+    receipt: updatedReceipt,
+    receiptIntegrity: updatedReceipt.integrity
   });
 });
 
@@ -163,6 +177,28 @@ function redactProviderError(message: string): string {
     return "Provider rejected the configured API key. Check the relevant .env value.";
   }
   return message.replace(/Bearer\s+[A-Za-z0-9._-]+/g, "Bearer [redacted]");
+}
+
+async function getZeroGStatus(adapter: ZeroGStorageAdapter) {
+  if (!adapter.isConfigured()) {
+    return {
+      configured: false,
+      status: "not_configured",
+      requirement: "0G Storage upload needs a server-side signer plus ZERO_G_RPC_URL and ZERO_G_INDEXER_RPC. The adapter can use MASTER_WALLET_PRIVATE_KEY as a local fallback when ZERO_G_PRIVATE_KEY is unset."
+    };
+  }
+  try {
+    return {
+      status: "ok",
+      ...(await adapter.getSignerStatus())
+    };
+  } catch (error) {
+    return {
+      configured: true,
+      status: "error",
+      message: error instanceof Error ? redactProviderError(error.message) : "0G status check failed."
+    };
+  }
 }
 
 function createProvider(name: "mock" | "ollama" | "gemini"): LLMProvider {

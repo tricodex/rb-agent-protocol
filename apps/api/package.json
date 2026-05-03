@@ -14,6 +14,7 @@
     "@rb-agent-protocol/keeperhub": "workspace:*",
     "@rb-agent-protocol/llm": "workspace:*",
     "@rb-agent-protocol/ontology": "workspace:*",
+    "@rb-agent-protocol/storage": "workspace:*",
     "@rb-agent-protocol/uniswap": "workspace:*",
     "dotenv": "^17.4.2",
     "hono": "^4.6.14",

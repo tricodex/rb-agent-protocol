@@ -15,7 +15,7 @@ export async function writeLocalReceipt(receipt: ExecutionReceipt, directory = "
   const stored: ExecutionReceipt = {
     ...receipt,
     integrity: createReceiptIntegrity(receipt),
-    storage: {
+    storage: receipt.storage ?? {
       provider: "local",
       uri: localPath
     }
