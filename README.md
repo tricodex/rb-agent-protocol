@@ -1,5 +1,7 @@
 # RB Agent Protocol
 
+![](example.png)
+
 RB Agent Protocol is a neurosymbolic execution framework for safe onchain agents: neural models understand goals, symbolic rules validate actions, and execution adapters perform transactions only when policy checks pass.
 
 The framework separates intent understanding from execution authority. A model can propose a structured plan, but deterministic policy checks decide whether that plan can move forward.
